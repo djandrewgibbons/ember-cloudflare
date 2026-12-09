@@ -1,5 +1,6 @@
 import type { ChangeEvent } from "react";
 import { Camera } from "@/components/icons/iconoir";
+import { useLogoInk } from "@/hooks/use-logo-ink";
 import { cn } from "@/lib/utils";
 
 /** Remove: Campfire's `.btn.txt-small`, in muted text, 44px tall for fingers. */
@@ -27,6 +28,8 @@ interface FieldProps {
   onChoose: (file: File) => void;
   /** Whether nothing can be picked, as while the page loads or saves. */
   disabled: boolean;
+  /** Whether the picture is a logo, which is inverted in a theme its one ink would disappear into (`useLogoInk`). */
+  logo?: boolean;
   size?: keyof typeof SIZES;
 }
 
@@ -34,8 +37,9 @@ interface FieldProps {
  * A picture in a circle with a camera on its corner, which picks a picture to save at once, described by
  * what has the id `<id>-description`. The camera is white in dark mode, as the logo's is.
  */
-export function PictureField({ id, src, alt, label, onChoose, disabled, size = "large" }: FieldProps) {
+export function PictureField({ id, src, alt, label, onChoose, disabled, logo = false, size = "large" }: FieldProps) {
   const { circle, pixels, camera, icon } = SIZES[size];
+  const ink = useLogoInk(src);
   const choose = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     // The field forgets it, so picking the same file again picks it again.
@@ -50,7 +54,17 @@ export function PictureField({ id, src, alt, label, onChoose, disabled, size = "
         circle,
       )}
     >
-      <img src={src} alt={alt} width={pixels} height={pixels} className="size-full rounded-[inherit] border bg-surface object-cover" />
+      {/* The border and background are the circle's, so that inverting a logo leaves them be. */}
+      <span className="block size-full overflow-hidden rounded-[inherit] border bg-surface">
+        <img
+          src={src}
+          alt={alt}
+          width={pixels}
+          height={pixels}
+          onLoad={logo ? ink.onLoad : undefined}
+          className={cn("block size-full object-cover", logo && ink.className)}
+        />
+      </span>
       <span
         aria-hidden="true"
         className={cn(
